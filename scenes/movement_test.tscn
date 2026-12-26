@@ -1,0 +1,62 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/player.tscn" id="1_player"]
+
+[sub_resource type="Environment" id="Gray"]
+background_mode = 1
+background_color = Color(0.72, 0.74, 0.76, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.55, 0.55, 0.55, 1)
+
+[node name="MovementTest" type="Node3D"]
+
+[node name="Player" parent="." instance=ExtResource("1_player")]
+position = Vector3(-9, 0.01, 0)
+
+[node name="Camera3D" type="Camera3D" parent="."]
+position = Vector3(0, 3, 21)
+rotation = Vector3(-0.08, 0, 0)
+projection = 1
+keep_aspect = 0
+size = 26.0
+environment = SubResource("Gray")
+current = true
+
+[node name="DirectionalLight3D" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.95, -0.5, 0)
+shadow_enabled = true
+
+[node name="Floor" type="CSGBox3D" parent="."]
+position = Vector3(0, -2.5, 0)
+size = Vector3(26, 1, 3)
+use_collision = true
+
+[node name="Start" type="CSGBox3D" parent="."]
+position = Vector3(-8, -1, 0)
+size = Vector3(8, 2, 3)
+use_collision = true
+
+[node name="Landing" type="CSGBox3D" parent="."]
+position = Vector3(-0.5, -1, 0)
+size = Vector3(4.5, 2, 3)
+use_collision = true
+
+[node name="High" type="CSGBox3D" parent="."]
+position = Vector3(4, -0.25, 0)
+size = Vector3(4.5, 4.5, 3)
+use_collision = true
+
+[node name="End" type="CSGBox3D" parent="."]
+position = Vector3(9.125, 0.25, 0)
+size = Vector3(5.75, 5.5, 3)
+use_collision = true
+
+[node name="LeftStop" type="CSGBox3D" parent="."]
+position = Vector3(-12.25, 1, 0)
+size = Vector3(0.5, 6, 3)
+use_collision = true
+
+[node name="RightStop" type="CSGBox3D" parent="."]
+position = Vector3(12.25, 2, 0)
+size = Vector3(0.5, 10, 3)
+use_collision = true
