@@ -104,6 +104,8 @@ func _ready() -> void:
 	for z in [[1,15],[23,11],[62,12],[95,10],[120,11],[156,14],[174,26]]:
 		zone(z[0], 2, "zoom", z[1])
 
+	add_child(preload("res://scripts/design.gd").new())
+
 func hazards(delta: float) -> void:
 	var x: float = player.position.x
 	gate.position.y = move_toward(gate.position.y, 9.0 if absf(pots[1].position.x - 49) < 1.1 or x > 58 else 1.5, 6 * delta)
@@ -117,5 +119,6 @@ func hazards(delta: float) -> void:
 	if chasing:
 		chase_x += 4.1 * delta
 		if chase_x >= x: respawn()
+
 
 

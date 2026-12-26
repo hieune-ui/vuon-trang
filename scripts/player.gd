@@ -5,7 +5,7 @@ enum State { MOVE, HANG, CLIMB }
 @export var speed := 5.0
 @export var acceleration := 32.0
 @export var gravity := 22.0
-@export var jump_speed := 8.2
+@export var jump_speed := 8.7
 @export var coyote_time := 0.1
 @export var jump_buffer := 0.12
 
@@ -97,3 +97,4 @@ func reset_motion() -> void:
 	_grace = 0
 	_buffer = 0
 	_grab_delay = 0
+
