@@ -99,13 +99,14 @@ func _ready():
 		model(RIB,Vector3(i*8,-2,-16),1.8,"adb5b1")
 	for i in range(-2,40):
 		var wild := i>=32
+		if i >= 35: continue
 		for z in [-7,-13,-21]:
 			model(TREE,Vector3(i*5+z%5,-1,z),1.35+sin(i+z)*.37,"547544" if wild else "f1f0e7")
 	for x in range(96,117,2):
 		figure(self,Vector3(x,.55,-3),false,x==102).scale *= 1.0 if x==102 else 1.6
 		part(self,Vector3(x,.25,-3),Vector3(1.4,.5,1.4),"a4b4b5")
 	for i in 26:
-		part(self,Vector3(173+sin(i*7)*32,-1.5,-25-i*2),Vector3(9,10,9),"eeeeea","ball")
+		part(self,Vector3(180+sin(i*7)*32,3.0+i*.36,-24-i*.68),Vector3(8,8,8),"eeeeea","ball")
 	for x in [20,68,160,163,167,168,171,176,180]:
 		flower(x)
 	for p in route.pots:
@@ -116,6 +117,32 @@ func _ready():
 	for child in route.get_children():
 		if child is CSGBox3D:
 			child.material = material("565f59" if child.size.x>90 else "959b91")
+	route.get_node("Plate").material = material("dda663")
+	for x in range(50,55):
+		part(self,Vector3(x,.013,.82),Vector3(.48,.02,.04),"b99261")
+	part(route.gate,Vector3(-.3,1,1.52),Vector3(.15,5,.06),"dda663")
+	for x in [68,76,92,109]:
+		part(self, Vector3(x,7.35,0),Vector3(.85,.74,.95),"23333b")
+	for x in range(96,117,4):
+		part(self,Vector3(x,4,-1.5),Vector3(.11,8,.14),"2e404b")
+	for x in [154,155]:
+		part(self,Vector3(x,5.9,0),Vector3(1,7,3),"b8b9ae")
+	route.get_node("Receiver").material = material("b5edff")
+	route.shutter.material = material("354c55")
+	part(route.shutter,Vector3(-.2,1,1.52),Vector3(.09,5,.06),"b5edff")
+	var dust := GPUParticles3D.new()
+	dust.amount = 120
+	dust.lifetime = 5
+	dust.position = Vector3(68,3,0)
+	var drift := ParticleProcessMaterial.new()
+	drift.emission_shape = ParticleProcessMaterial.EMISSION_SHAPE_BOX
+	drift.emission_box_extents = Vector3(3,3,1)
+	drift.gravity = Vector3(.03,-.1,0)
+	dust.process_material = drift
+	var speck := BoxMesh.new()
+	speck.size = Vector3.ONE * .025
+	dust.draw_pass_1 = speck
+	add_child(dust)
 	route.gate.material = material("424f54")
 	chase = preload("res://scenes/scanner.tscn").instantiate()
 	add_child(chase)
@@ -137,6 +164,9 @@ func _ready():
 	listener.make_current()
 
 func _process(delta):
+	update_look(delta)
+
+func update_look(delta):
 	var p = route.player
 	var x: float = p.position.x
 	var cold := smoothstep(53,67,x)*(1-smoothstep(151,160,x))
@@ -157,6 +187,8 @@ func _process(delta):
 	for i in 3:
 		ambience[i].volume_db = linear_to_db(.002+.48*[1-cold-green,cold,green][i])
 	var moving: bool = absf(p.velocity.x)>.1 or (p.grabbing and Input.get_axis("move_left","move_right")!=0)
+	for pot in route.pots:
+		if pot.held: hero.rotation.y = 0 if pot.position.x > x else PI
 	if absf(p.velocity.x)>.1: hero.rotation.y = 0 if p.velocity.x>0 else PI
 	if moving and p.is_on_floor():
 		phase += delta*(6 if p.grabbing else 11)
@@ -175,5 +207,4 @@ func _process(delta):
 		if audible: sounds.gate.play()
 	if audible and route.chasing and not sounds.breath.playing: sounds.breath.play()
 	if audible and x>158 and not sounds.bird.playing and randf()<delta*.25: sounds.bird.play()
-
 

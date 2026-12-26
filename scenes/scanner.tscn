@@ -2,10 +2,10 @@
 
 [ext_resource type="Script" path="res://scripts/scanner.gd" id="1"]
 
-[sub_resource type="StandardMaterial3D" id="light"]
-transparency = 1
-shading_mode = 0
-albedo_color = Color(0.7,0.9,1,0.32)
+[ext_resource type="Shader" path="res://shaders/beam.gdshader" id="2"]
+
+[sub_resource type="ShaderMaterial" id="light"]
+shader = ExtResource("2")
 
 [sub_resource type="CylinderMesh" id="cone"]
 top_radius = 0.1

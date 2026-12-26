@@ -11,6 +11,7 @@ func _ready() -> void:
 	freeze = true
 	freeze_mode = FREEZE_MODE_KINEMATIC
 	collision_layer = 2
+	collision_mask = 3
 	var shape := CollisionShape3D.new()
 	shape.shape = BoxShape3D.new()
 	shape.shape.size = Vector3(1.6, 1.6, 1.4)
@@ -26,9 +27,12 @@ func drag(player, axis: float, delta: float) -> bool:
 	if not held:
 		return false
 	var motion := Vector3(axis * 2.1 * delta, 0, 0)
-	if test_move(global_transform, motion) or player.test_move(player.global_transform, motion):
-		if signf(axis) != signf(gap.x) or test_move(global_transform, motion):
-			return true
+	# Test the leading body only. The trailing body moves into vacated space.
+	if signf(axis) == signf(gap.x):
+		if test_move(global_transform, motion): return true
+	elif player.test_move(player.global_transform, motion):
+		return true
+	if absf(position.x + motion.x - home.x) > 7.0: return true
 	position += motion
 	player.position += motion
 	return true
