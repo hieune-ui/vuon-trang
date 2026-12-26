@@ -1,60 +1,95 @@
 extends SceneTree
 
-# Continuous traversal using input actions only. No teleport or invulnerability.
-const EDGES := [8, 15, 31, 33, 49, 89, 110, 112, 125, 132, 140, 150, 159, 164]
-
 func _initialize():
-	call_deferred("test")
+	call_deferred("run")
 
-func hold(action: String, active: bool):
-	if active:
-		Input.action_press(action)
-	else:
-		Input.action_release(action)
+func hold(action, down):
+	if down: Input.action_press(action)
+	else: Input.action_release(action)
 
-func test():
+func run():
 	var level = load("res://scenes/orchard.tscn").instantiate()
 	root.add_child(level)
-	var player = level.player
-	var pots = level.pots
-	var rests := []
-	if "--capture" in OS.get_cmdline_user_args():
-		rests = [2, 20, 63.6, 96, 157, 171]
-	var previous := 0.0
-	for tick in 4800:
+	var p = level.player
+	var retry := OS.get_cmdline_user_args().has("--retry")
+	var resets := [1130,2210,2955,4145,5680]
+	var waiting := false
+	var section := -1
+	var cue := 0
+	var deaths := 0
+	var since := 0
+	var chapter := 0
+	var start := 0
+	hold("climb",true)
+	for tick in 144000:
 		await physics_frame
-		var x: float = player.position.x
-		if not rests.is_empty() and x >= rests.front() and player.is_on_floor():
-			rests.pop_front()
-			hold("move_right", false)
-			hold("jump", false)
-			for frame in 120: await physics_frame
-		var pull = x > 45 and x < 55 and pots[1].position.x > 49.15 and x > pots[1].position.x - 1.29
-		var push = (
-			(x > 24 and x < 32 and pots[0].position.x < 31.85)
-			or (x > 82 and x < 90 and pots[2].position.x < 88.95)
-			or (x > 103 and x < 112 and pots[3].position.x < 110.9)
-		)
-		hold("move_left", pull)
-		hold("move_right", not pull)
-		hold("grab", push or pull)
-		hold("climb", true)
-		var jump := false
-		for edge in EDGES:
-			if edge == 49 and pots[1].position.x >= 50: continue
-			if x > edge - 1.35 and x < edge + .6 and player.is_on_floor() and not push and not pull:
-				jump = true
-		hold("jump", jump)
-		if x < previous - 1: print("Respawn ", level.checkpoint)
-		previous = x
-		if x > 179:
-			print("END ", tick)
-			hold("move_right", false)
-			for frame in 240: await physics_frame
-			for speaker in player.get_children():
-				if speaker is AudioStreamPlayer3D: speaker.stop()
-			for frame in 15: await physics_frame
-			quit(0 if level.checkpoint == 156 else 1)
+		var x: float = p.position.x
+		hold("restart", false)
+		if retry and not resets.is_empty() and x >= resets.front() and not waiting:
+			resets.pop_front()
+			waiting = true
+			hold("restart", true)
+			continue
+		if waiting and deaths != level.deaths:
+			waiting = false
+			if absf(x - level.checkpoint) > .15 or p.state != 0:
+				push_error("Bad checkpoint " + str(x))
+				quit(1)
+				return
+			for body in level.chunks[level.current].pots:
+				if body.position.distance_to(body.home)>.08:
+					push_error("Planter did not reset")
+					quit(1)
+					return
+		if level.chapter != chapter or level.completed:
+			print("CHAPTER ", chapter+1," seconds ",(tick-start)/60.0)
+			chapter = level.chapter
+			start = tick
+		if level.completed:
+			print("END seconds=",tick/60.0," deaths=",deaths)
+			quit(0 if not retry or (resets.is_empty() and deaths>=5) else 1)
 			return
-	push_error("Traversal timed out at " + str(player.position))
+		if level.current != section or deaths != level.deaths:
+			since = tick
+			section = level.current
+			deaths = level.deaths
+			cue = 0
+			print("section ",section," at ",tick/60.0," deaths ",deaths)
+		var chunk = level.chunks[section]
+		var right := true
+		var grab := false
+		var left := false
+		var jump := false
+		if cue < chunk.cues.size():
+			var cmd = chunk.cues[cue]
+			match cmd[0]:
+				"jump":
+					if x>=cmd[1] and p.is_on_floor():
+						jump = true
+						cue += 1
+				"drag":
+					var pot = cmd[1]
+					var dx: float = cmd[2]-pot.position.x
+					if absf(dx)<.04:
+						cue += 1
+						right = false
+					elif x>=pot.position.x-1.28 and p.is_on_floor() and p.position.y<.1:
+						grab = true
+						left = dx<0
+						right = not left
+				"scan":
+					var lamp = cmd[1]
+					if x >= lamp.position.x-absf(lamp.radius)-1.35:
+						var phase := fposmod(level.elapsed/lamp.cycle + (0.5 if lamp.radius<0 else 0.0),1.0)
+						if phase>.21 and phase<.42:
+							cue += 1
+						else: right = false
+		hold("move_right",right)
+		hold("move_left",left)
+		hold("grab",grab)
+		hold("jump",jump)
+		if tick-since>3600:
+			print("STUCK ",p.position," state=",p.state," cue=",cue," ",chunk.cues)
+			quit(1)
+			return
 	quit(1)
