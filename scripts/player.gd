@@ -12,6 +12,7 @@ enum State { MOVE, HANG, CLIMB }
 @onready var wall_ray: RayCast3D = $WallRay
 @onready var top_ray: RayCast3D = $TopRay
 
+var grabbing := false
 var state := State.MOVE
 var _grace := 0.0
 var _buffer := 0.0
@@ -39,6 +40,8 @@ func _physics_process(delta: float) -> void:
 	_buffer = jump_buffer if Input.is_action_just_pressed("jump") else maxf(0.0, _buffer - delta)
 	var axis := Input.get_axis("move_left", "move_right")
 	velocity.x = move_toward(velocity.x, axis * speed, acceleration * delta)
+	if grabbing:
+		velocity.x = 0.0
 	velocity.y -= gravity * delta
 	if _buffer > 0.0 and _grace > 0.0:
 		velocity.y = jump_speed
@@ -87,3 +90,10 @@ func _climb(delta: float) -> void:
 	var step := global_position.move_toward(target, 5.0 * delta) - global_position
 	if move_and_collide(step) or global_position.is_equal_approx(_stand_target):
 		state = State.MOVE
+
+func reset_motion() -> void:
+	state = State.MOVE
+	velocity = Vector3.ZERO
+	_grace = 0
+	_buffer = 0
+	_grab_delay = 0
