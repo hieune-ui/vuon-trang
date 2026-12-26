@@ -1,0 +1,17 @@
+# Godot 4 generates local editor state and imported assets here.
+.godot/
+/android/build/
+export_credentials.cfg
+*.translation
+
+# Local exports and signing keys
+/build/
+/exports/
+*.pck
+*.keystore
+*.pfx
+
+# OS metadata
+Thumbs.db
+Desktop.ini
+.DS_Store
