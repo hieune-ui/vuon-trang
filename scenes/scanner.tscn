@@ -8,7 +8,9 @@
 shader = ExtResource("2")
 
 [sub_resource type="CylinderMesh" id="cone"]
-top_radius = 0.1
+cap_bottom = false
+cap_top = false
+top_radius = 0.0
 bottom_radius = 1.4
 height = 7
 material = SubResource("light")
@@ -23,6 +25,7 @@ cast_shadow = 0
 
 [node name="SpotLight3D" type="SpotLight3D" parent="."]
 rotation = Vector3(-1.570796,0,0)
+light_energy = 2.0
 spot_range = 11
 spot_angle = 12
 light_color = Color(0.68,0.87,1,1)

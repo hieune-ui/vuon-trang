@@ -4,11 +4,8 @@ const TREE = preload("res://assets/models/orchard_tree.glb")
 const RIB = preload("res://assets/models/glass_rib.glb")
 var route
 var hero
-var limbs := []
 var audible := DisplayServer.get_name() != "headless"
-var phase := 0.0
-var last_step := 0
-var ambience := []
+var soundscape
 var sounds := {}
 var chase
 var paint := {}
@@ -51,24 +48,22 @@ func model(parent,scene, pos, scale_factor, color):
 	for child in node.find_children("*", "MeshInstance3D", true, false):
 		child.material_override = material(color)
 
-func figure(parent, pos: Vector3, active: bool, dark_hair: bool):
+func statue(parent, pos: Vector3, dark_hair: bool):
 	var person := Node3D.new()
 	parent.add_child(person)
 	person.position = pos
-	var cloth := "282930" if active else "e1e5df"
-	var skin := "edb893" if active else "d7dedb"
+	var cloth := "e1e5df"
+	var skin := "d7dedb"
 	part(person,Vector3(0,.86,0),Vector3(.64,1,.64),cloth,"coat")
 	part(person,Vector3(.04,1.35,0),Vector3(.46,.47,.44),skin,"ball")
 	part(person,Vector3(-.055,1.41,0),Vector3(.51,.53,.52),"14151b" if dark_hair else cloth,"ball")
-	if active:
-		part(person,Vector3(.195,1.36,.147),Vector3(.035,.056,.035),"111111","ball")
 	for i in 4:
 		var joint := Node3D.new()
 		person.add_child(joint)
 		joint.position = Vector3(0,.62 if i<2 else 1.1,(-1 if i%2 else 1)*(.1 if i<2 else .22))
 		part(joint,Vector3(0,-.28,0),Vector3(.13,.56,.13),cloth)
 		part(joint,Vector3(.04,-.55,0),Vector3(.22,.14,.15),cloth if i<2 else skin,"ball")
-		if active: limbs.append(joint)
+
 	return person
 
 func flower(parent,x: float, bleach := false):
@@ -81,8 +76,9 @@ func flower(parent,x: float, bleach := false):
 
 func _ready():
 	route = get_parent()
-	route.player.get_node("MeshInstance3D").hide()
-	hero = figure(route.player,Vector3.ZERO,true,true)
+	hero = route.player.get_node("Visual")
+	soundscape = route.player.get_node("Soundscape")
+	sounds = soundscape.sounds
 	var env = route.camera.environment
 	env.fog_enabled = true
 	env.fog_mode = Environment.FOG_MODE_DEPTH
@@ -91,23 +87,9 @@ func _ready():
 	env.fog_density = .94
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	chase = preload("res://scenes/scanner.tscn").instantiate()
-	add_child(chase)
+	chase.position.y = 7.0
 	chase.rotation.z = .28
-	for name in ["step","earth","scrape","gate","breath","bird","wind","machine","leaves"]:
-		var speaker = AudioStreamPlayer3D.new()
-		route.player.add_child(speaker)
-		speaker.stream = load("res://assets/audio/"+name+".wav")
-		speaker.position.y = 1
-		speaker.volume_db = -9
-		sounds[name] = speaker
-		if name in ["wind","machine","leaves"]:
-			ambience.append(speaker)
-			speaker.volume_db = -45
-			speaker.finished.connect(speaker.play)
-			if DisplayServer.get_name() != "headless": speaker.play()
-	var listener := AudioListener3D.new()
-	route.player.add_child(listener)
-	listener.make_current()
+	add_child(chase)
 
 func _process(delta):
 	update_look(delta)
@@ -128,26 +110,10 @@ func update_look(delta):
 	route.get_node("Sun").light_energy = .76-.26*cold
 	chase.visible = route.chasing
 	chase.position = Vector3(route.chase_x-1.9,7,0)
-	for i in 3:
-		ambience[i].volume_db = linear_to_db(.002+.48*[1-cold-green,cold,green][i])
-	var moving: bool = absf(p.velocity.x)>.1 or (p.grabbing and Input.get_axis("move_left","move_right")!=0)
+	soundscape.blend(delta, cold, green, route.chasing)
+	hero.sheltered = route.hidden_count > 0
 	for pot in route.chunks[route.current].pots:
-		if pot.held: hero.rotation.y = 0 if pot.position.x > x else PI
-	if absf(p.velocity.x)>.1: hero.rotation.y = 0 if p.velocity.x>0 else PI
-	if moving and p.is_on_floor():
-		phase += delta*(6 if p.grabbing else 11)
-		if int(phase/PI)!=last_step:
-			last_step = int(phase/PI)
-			if audible: sounds["earth" if route.chapter==4 else "step"].play()
-			if audible and p.grabbing: sounds.scrape.play()
-	for i in 4:
-		var swing := sin(phase+i*PI)*.55 if moving else 0.0
-		if i>=2:
-			swing = 2.45 if p.state!=0 else (1.42 if p.grabbing else -swing)
-		elif not p.is_on_floor(): swing = .47 if i==0 else -.47
-		limbs[i].rotation.z = lerpf(limbs[i].rotation.z,swing,minf(1,delta*16))
-	if audible and route.chasing and not sounds.breath.playing: sounds.breath.play()
-	if audible and route.chapter==4 and not sounds.bird.playing and randf()<delta*.25: sounds.bird.play()
+		if pot.held: hero.grip_side = signf(pot.position.x - x)
 
 
 func dress_pot(p):
@@ -226,7 +192,7 @@ func landmark(chunk,kind,x):
 			for i in (9 if chunk.species==4 else 1): flower(chunk,x+i*.45)
 		"gallery":
 			for i in range(-4,5):
-				figure(chunk,Vector3(x+i*1.95,.55,-3),false,i==0).scale *= 1.0 if i==0 else 1.65
+				statue(chunk,Vector3(x+i*1.95,.55,-3),i==0).scale *= 1.0 if i==0 else 1.65
 				part(chunk,Vector3(x+i*1.95,.25,-3),Vector3(1.4,.5,1.4),"a4b4b5")
 				if i%2: part(chunk,Vector3(x+i*1.95,4,-1.6),Vector3(.11,8,.14),"2e404b")
 		"crack":
