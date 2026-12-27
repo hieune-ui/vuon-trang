@@ -1,5 +1,7 @@
 extends Node3D
 
+const ALERT_GAIN := 1.4
+
 enum Mode { PATROL, SUSPICIOUS, CHASE }
 
 @export_range(0.5, 20.0) var cycle := 6.0
@@ -56,12 +58,16 @@ func scan(route, delta: float) -> bool:
 	var offset := radius * sin(TAU * route.elapsed / cycle + phase_offset)
 	rotation.z = atan2(offset, maxf(.01, global_position.y - floor_height))
 	align_cone()
-	var point: Vector3 = route.player.global_position + Vector3.UP * .95
-	var hit: bool = route.hidden_count == 0 and illuminates(point, [route.player.get_rid()])
-	exposure = exposure + delta if hit else 0.0
-	mode = Mode.CHASE if exposure >= warning_time else (Mode.SUSPICIOUS if hit else Mode.PATROL)
+	var origin: Vector3 = route.player.global_position
+	var exclude: Array[RID] = [route.player.get_rid()]
+	var hit: bool = route.hidden_count == 0 and (
+		illuminates(origin + Vector3.UP * .95, exclude)
+		or illuminates(origin + Vector3.UP * 1.4, exclude))
+	# Inspector edits apply to the displayed energy of the previous frame.
 	if not is_equal_approx(applied_energy, lamp.light_energy):
-		base_energy = lamp.light_energy
-	applied_energy = base_energy * (1.4 if hit else 1.0)
+		base_energy = lamp.light_energy / (ALERT_GAIN if mode != Mode.PATROL else 1.0)
+	exposure = exposure + delta if hit else maxf(0.0, exposure - delta * 2.0)
+	mode = Mode.CHASE if exposure >= warning_time else (Mode.SUSPICIOUS if hit else Mode.PATROL)
+	applied_energy = base_energy * (ALERT_GAIN if hit else 1.0)
 	lamp.light_energy = applied_energy
 	return mode == Mode.CHASE

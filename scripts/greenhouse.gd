@@ -15,7 +15,6 @@ func _ready() -> void:
 	# Reserve visual layer 2 so sheltered clothes stay out of the scanner light.
 	for part in player.get_node("Visual").find_children("*", "MeshInstance3D", true, false):
 		part.layers = 2
-	get_viewport().msaa_3d = Viewport.MSAA_2X
 
 
 func in_cover(point: Vector3) -> int:
@@ -39,5 +38,8 @@ func _physics_process(delta: float) -> void:
 	if caught or Input.is_action_just_pressed("restart"):
 		player.global_position = spawn
 		player.reset_motion()
-		scanner.exposure = 0
+		scanner.exposure = 0.0
+		scanner.mode = scanner.Mode.PATROL
+		scanner.lamp.light_energy = scanner.base_energy
+		scanner.applied_energy = scanner.base_energy
 		elapsed = 0

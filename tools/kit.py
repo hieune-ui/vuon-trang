@@ -24,7 +24,7 @@ def paint(hexcode):
         shader.inputs['Roughness'].default_value = .76
         if hexcode in ('fa2314','d91810'):
             shader.inputs['Emission Color'].default_value = mat.diffuse_color
-            shader.inputs['Emission Strength'].default_value = 1.04
+            shader.inputs['Emission Strength'].default_value = .25
         palette[hexcode] = mat
     return palette[hexcode]
 
@@ -42,6 +42,10 @@ def save(name):
     bmesh.ops.recalc_face_normals(bm, faces=list(bm.faces))
     bm.to_mesh(mesh)
     bm.free()
+    if name == 'orchard_tree':
+        mesh.update()
+        for face in mesh.polygons:
+            face.use_smooth = face.material_index > 0 and face.normal.z > -.65
     obj = bpy.data.objects.new(name, mesh)
     bpy.context.collection.objects.link(obj)
     obj.select_set(True)
@@ -127,10 +131,37 @@ for j in range(8):
     for sign in [-1,1]:
         tip = (1.52*x+sign*.45*y,1.52*y-sign*.45*x,3.36+.15*cos(3*a))
         beam(fork,tip,.056,'d6d5c8',.025,n=6)
-        oval(tip,(.91,.86,.36),'e8e8da',8,.13)
-    oval((x,y,3.81+.12*sin(a*3)),(1.36,1.25,.54),'f4f2e8',11,.09)
-oval((0,0,4.08),(1.55,1.46,.67),'f4f2e8',12,.08)
+# Two overlapping umbrella crowns with a low, scalloped rim.
+for x,y,z,w,h,c in [(-.18,.08,3.36,2.42,.84,'e8e8da'),(.34,-.16,3.91,1.88,.8,'f4f2e8')]:
+    rings = []
+    for radius,height in [(.28,-.14),(.91,-.06),(1,.1),(.85,.52),(.52,.87),(.16,1)]:
+        ring = []
+        for j in range(18):
+            a = tau*j/18
+            r = w*radius*(1+.03*sin(5*a+z))
+            ring.append((x+r*cos(a),y+.88*r*sin(a),z+h*height+.09*radius*sin(3*a)))
+        rings.append(ring)
+    loft(rings,c)
 save('orchard_tree')
+
+# Flanged track and hanging service cables. Pendant pivot at the lens.
+slab(0,0,-.12,22,.12,.24,'37474c')
+for z in (-.16,.10):
+    slab(0,0,z,22,.4,.06,'253439')
+save('rail')
+
+slab(0,0,2.18,.86,.55,.23,'293639')
+beam((0,0,.22),(0,0,2.2),.057,'344247')
+for x,depth,sag in [(-4.2,.10,.93),(-3.0,-.10,.69)]:
+    slab(x,depth,2.27,.21,.28,.12,'293639')
+    path = []
+    for j in range(33):
+        t = j/32
+        path.append((x*(1-t),depth,2.32-2.05*t-4*sag*t*(1-t)))
+    for a,b in zip(path,path[1:]):
+        beam(a,b,.026,'293639',n=6)
+save('pendant')
+
 
 for z,w,h,c in [(0,1.86,.16,'707e80'),(.16,1.74,.23,'899798'),(.38,1.58,.66,'738286'),
                  (1.04,1.69,.13,'b1b8b1'),(1.17,1.51,.16,'859597'),(1.33,1.36,8.7,'79898a'),

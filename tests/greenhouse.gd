@@ -61,10 +61,35 @@ func run():
 	await physics_frame
 	level.player.position = Vector3(scanner.position.x,.01,0)
 	scanner.radius = 0
+	level.hidden_count = 0
+	# Only the head is within range at this distance.
+	lamp.spot_range = 7.6
+	scanner.scan(level, .1)
+	check(is_equal_approx(scanner.exposure, .1), "Head alone detected")
+	# At the cone rim only the lower sample is inside.
+	lamp.spot_range = 10.0
+	level.player.position.x += (scanner.position.y - 1.18) * tan(deg_to_rad(lamp.spot_angle))
+	lamp.light_energy = 21.0
+	scanner.scan(level, .1)
+	check(is_equal_approx(scanner.exposure, .2), "Chest alone detected")
+	check(is_equal_approx(lamp.light_energy, 21.0), "Live edit keeps alert energy")
+	level.player.global_position = level.spawn
+	scanner.scan(level, .04)
+	check(is_equal_approx(scanner.exposure, .12), "Exposure decays at double speed")
+	check(is_equal_approx(lamp.light_energy, 15.0), "Alert gain removed once")
+	scanner.scan(level, .1)
+	check(scanner.exposure == 0.0, "Decay clamps to zero")
+
+	level.player.position = Vector3(scanner.position.x,.01,0)
 	level.set_physics_process(true)
 	for tick in 12: await physics_frame
 	check(scanner.exposure>0 and scanner.mode == scanner.Mode.SUSPICIOUS, "Warning")
-	for tick in 28: await physics_frame
+	for tick in 28:
+		await physics_frame
+		if absf(level.player.position.x-level.spawn.x)<.01: break
+	check(scanner.mode == scanner.Mode.PATROL and scanner.exposure == 0.0, "Immediate patrol")
+	check(is_equal_approx(lamp.light_energy, 15.0) and is_equal_approx(scanner.applied_energy, 15.0),
+		"Immediate light reset")
 	check(absf(level.player.position.x-level.spawn.x)<.01, "Respawn after exposure")
 	print("Greenhouse failures: ",failures)
 	quit(1 if failures else 0)

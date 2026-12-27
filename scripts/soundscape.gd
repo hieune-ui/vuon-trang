@@ -14,7 +14,7 @@ func _ready() -> void:
 	player = get_parent()
 	player.get_node("Visual").footstep.connect(_step)
 	for key in BEDS + ["step", "earth", "scrape", "gate", "breath", "bird"]:
-		var speaker := AudioStreamPlayer3D.new()
+		var speaker = AudioStreamPlayer.new() if key in BEDS else AudioStreamPlayer3D.new()
 		speaker.name = key
 		add_child(speaker)
 		sounds[key] = speaker
@@ -52,4 +52,7 @@ func blend(delta: float, danger: float, outside := 0.0, chase := false) -> void:
 
 func _exit_tree():
 	for speaker in sounds.values():
-		if is_instance_valid(speaker): speaker.stop()
+		if not is_instance_valid(speaker): continue
+		if speaker.finished.is_connected(speaker.play):
+			speaker.finished.disconnect(speaker.play)
+		speaker.stop()
