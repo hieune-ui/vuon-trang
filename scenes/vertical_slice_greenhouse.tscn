@@ -19,6 +19,24 @@
 [ext_resource type="PackedScene" path="res://assets/models/foreground_pier.glb" id="fg"]
 [ext_resource type="Shader" path="res://shaders/skylight.gdshader" id="rays"]
 [ext_resource type="PackedScene" path="res://assets/models/conservatory_dome.glb" id="dome"]
+[ext_resource type="PackedScene" path="res://assets/models/airlock.glb" id="airlock"]
+[ext_resource type="PackedScene" path="res://assets/models/shutter.glb" id="shutter"]
+[ext_resource type="PackedScene" path="res://assets/models/guard.glb" id="guard"]
+
+[sub_resource type="StandardMaterial3D" id="guide"]
+shading_mode = 0
+albedo_color = Color(0.68, 0.94, 1, 1)
+emission_enabled = true
+emission = Color(0.55, 0.86, 1, 1)
+emission_energy_multiplier = 2.0
+
+[sub_resource type="BoxMesh" id="stripe"]
+size = Vector3(1.96, 0.038, 0.1)
+material = SubResource("guide")
+
+[sub_resource type="BoxShape3D" id="lock"]
+size = Vector3(0.25, 4, 3)
+
 [sub_resource type="BoxShape3D" id="floor"]
 size = Vector3(30, 1, 4)
 
@@ -466,3 +484,71 @@ light_color = Color(0.91, 0.94, 1, 1)
 light_energy = 0.35
 omni_range = 4.85
 omni_attenuation = 0.95
+
+[node name="Guard" parent="Walkway/FlowerBed" instance=ExtResource("guard")]
+position = Vector3(0, 0.36, -0.4)
+scale = Vector3(1, 0.01, 1)
+
+[node name="Receiver" type="Node3D" parent="Walkway"]
+position = Vector3(3.85, 0.025, 0.26)
+
+[node name="Stripe" type="MeshInstance3D" parent="Walkway/Receiver"]
+mesh = SubResource("stripe")
+cast_shadow = 0
+
+[node name="Glow" type="OmniLight3D" parent="Walkway/Receiver"]
+position = Vector3(0, 0.25, 0)
+light_color = Color(0.45, 0.84, 1, 1)
+omni_range = 1.8
+
+[node name="Exit" type="Node3D" parent="Walkway"]
+position = Vector3(8.26, 0, -0.74)
+
+[node name="Frame" parent="Walkway/Exit" instance=ExtResource("airlock")]
+
+[node name="Shutter" parent="Walkway/Exit" instance=ExtResource("shutter")]
+
+[node name="Passage" type="MeshInstance3D" parent="Walkway/Exit"]
+position = Vector3(0, 1.55, -0.18)
+scale = Vector3(0.7, 81, 1)
+mesh = SubResource("stripe")
+cast_shadow = 0
+
+[node name="Indicator" type="MeshInstance3D" parent="Walkway/Exit"]
+position = Vector3(0, 3.28, 0.36)
+scale = Vector3(0.26, 1.6, 1)
+mesh = SubResource("stripe")
+visible = false
+
+[node name="Glow" type="OmniLight3D" parent="Walkway/Exit"]
+position = Vector3(0, 1.1, 0.6)
+light_color = Color(0.58, 0.85, 1, 1)
+light_energy = 0.0
+omni_range = 3.0
+
+[node name="Barrier" type="StaticBody3D" parent="Walkway/Exit"]
+
+[node name="Lock" type="CollisionShape3D" parent="Walkway/Exit/Barrier"]
+position = Vector3(-0.45, 2, 0.74)
+shape = SubResource("lock")
+
+[node name="HUD" type="CanvasLayer" parent="."]
+
+[node name="Fade" type="ColorRect" parent="HUD"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0.03, 0.07, 0.09, 0)
+
+[node name="Hint" type="Label" parent="HUD"]
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -480.0
+offset_right = 480.0
+offset_top = 16.0
+offset_bottom = 58.0
+theme_override_colors/font_outline_color = Color(0.025, 0.065, 0.08, 0.9)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 20
+horizontal_alignment = 1
+vertical_alignment = 1

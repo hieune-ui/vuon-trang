@@ -204,6 +204,32 @@ for s in [-1,1]:
     slab(s*.36,0,.18,.065,.12,.67,'344141')
 save('lamp_head')
 
+# Greenhouse airlock, sliding shutter and folding planter guard.
+for side in [-1,1]:
+    x = side*.78
+    slab(x,0,0,.18,.48,3.37,'36464b')
+    slab(x,0,0,.32,.62,.31,'253338')
+    slab(x,-.25,.32,.055,.06,2.81,'91a4a8')
+slab(0,0,3.14,1.95,.66,.28,'27373b')
+slab(0,0,3.42,2.07,.75,.08,'647679')
+slab(0,0,0,1.7,.74,.06,'91a4a8')
+save('airlock')
+
+slab(0,0,0,1.4,.14,3.17,'29383e')
+for side in [-1,1]:
+    slab(side*.34,-.09,.1,.64,.08,2.96,'45585d')
+    slab(side*.34,-.15,.35,.48,.07,1.33,'34454a')
+    for j in range(5):
+        slab(side*.34,-.15,2.15+.11*j,.46,.06,.055,'203138')
+save('shutter')
+
+for i in range(5):
+    slab(0,0,i*.26,1.64,.16,.25,'526568')
+    slab(0,-.09,i*.26+.21,1.68,.07,.045,'8d9b99')
+for x in [-.78,.78]:
+    slab(x,-.11,0,.08,.11,1.32,'29383e')
+save('guard')
+
 # The northern half of the rotunda: long curved ribs and horizontal glazing hoops.
 def dome(angle, t):
     r = 19*cos(t)
