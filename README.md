@@ -1,24 +1,72 @@
-# Game 2.5D
+# Vườn trắng · The White Orchard
 
-Game giải đố đi cảnh không lời, kể chuyện qua môi trường. Mục tiêu 25–35 phút với 3 hồi và 5 phân cảnh liền mạch.
+Một đứa trẻ tóc đen tìm đường ra khỏi nhà kính nơi mọi hàng cây đều trắng muốt. Trong game giải đố đi cảnh 2.5D không lời này, người chơi leo gờ, dịch chuyển chậu cây và nấp khỏi ánh đèn quét.
 
-## Mở dự án
+![Nhân vật đứng sau cột và quan sát đèn quét bên bông hoa đỏ](docs/screenshots/greenhouse.png)
 
-Trong Godot 4, chọn **Import** và mở `project.godot`. Kiểm tra góc trên bên phải hiển thị **Forward+** và dòng khởi động trong Output ghi **RTX 3050 Laptop GPU**. **F5** chạy bản prototype Vườn trắng. Mở `scenes/movement_test.tscn` và nhấn **F6** để thử riêng chuyển động.
+**Bản thử nghiệm** · Godot 4.8 stable · GDScript · Forward+ · Windows x64
 
-- A/D hoặc ←/→ để di chuyển. Space để nhảy. Giữ hướng vào gờ lúc rơi để bám, W/↑ hoặc Space để leo, S/↓ để thả.
-- Đứng cạnh chậu, giữ E và di chuyển để đẩy hoặc kéo. Đứng sau cột để nấp. R đưa về checkpoint. Esc mở menu.
-- [Nhật ký kiểm thử và lỗi](docs/PLAYTEST.md) · [GDD](docs/GDD.md)
+Ba hồi gồm năm cảnh liền mạch, từ Vườn ươm qua Khu phân loại, Nhà kính trung tâm, Phòng thanh lọc đến Khu vườn hoang. Lượt tự động biết sẵn đường đi mất khoảng 28 phút mô phỏng. Thời lượng chơi lần đầu chưa được đo với người chơi thật.
 
-Chạy kiểm tra từ thư mục gốc bằng Godot 4.8 sau khi import.
+[Thiết kế game](docs/GDD.md) · [Kiểm thử và lỗi còn lại](docs/PLAYTEST.md) · [Moodboard](docs/moodboard)
+
+## Chạy từ mã nguồn
+
+1. Cài Godot 4.8 bản tiêu chuẩn và Git. Dùng tài khoản có quyền truy cập repo riêng tư.
+2. Chạy hai lệnh sau để lấy mã nguồn.
+
+```powershell
+git clone https://github.com/hieune-ui/vuon-trang.git
+cd vuon-trang
+```
+
+3. Trong Godot Project Manager, chọn **Import**, mở `project.godot` và chờ nhập tài nguyên. Tên dự án trong Godot là **Game 2.5D**.
+4. Nhấn **F5** rồi chọn **Chơi** để bắt đầu. Để thử riêng chuyển động, mở `scenes/movement_test.tscn` và nhấn **F6**.
+
+Nếu đã có bản ZIP Windows, giải nén toàn bộ rồi chạy `WhiteOrchard.exe`. Giữ `WhiteOrchard.pck` cùng thư mục với EXE. Git không theo dõi thư mục `build/`.
+
+## Điều khiển
+
+| Phím | Thao tác |
+| --- | --- |
+| A / D hoặc ← / → | Di chuyển, giữ hướng vào gờ khi rơi để tự bám |
+| Space | Nhảy, hoặc leo khi đang bám |
+| W / ↑ và S / ↓ | Leo lên và thả tay khi bám gờ |
+| Giữ E + hướng di chuyển | Đẩy hoặc kéo chậu khi đứng sát |
+| R | Trở về checkpoint và đặt lại câu đố |
+| Esc | Tạm dừng hoặc tiếp tục |
+
+Đứng sau cột để nấp. Quan sát hướng đèn trước khi băng qua vùng sáng.
+
+## Hai nhánh Git
+
+- **main** là nhánh mặc định, lưu các mốc đã kiểm thử.
+- **dev** dùng để phát triển và sửa lỗi. Sau khi clone, chạy `git switch dev` trước khi chỉnh sửa. Đẩy thay đổi bằng `git push origin dev` rồi mở pull request từ `dev` vào `main` khi đã kiểm thử.
+
+## Kiểm thử tự động
+
+Chạy từ thư mục gốc. Nếu lệnh `godot` chưa có trong PATH, thay bằng đường dẫn tới Godot 4.8 bản console.
 
 ```powershell
 godot --headless --import
 godot --headless --fixed-fps 60 -s tests/motion.gd
+godot --headless --fixed-fps 60 -s tests/hazards.gd
 godot --headless --fixed-fps 60 -s tests/traverse.gd
+godot --headless --fixed-fps 60 -s tests/traverse.gd -- --retry
 ```
 
-Preset Windows dùng tệp `build/templates/windows_release_x86_64.exe` của Godot 4.8 stable. Tạo thư mục `build/Windows` và đặt tệp trống `build/.gdignore` trước khi xuất bằng `godot --headless --export-release "Windows Desktop"`.
+Hai bài đầu kiểm tra nhảy, bám gờ, ẩn nấp và hồi sinh. Hai lượt cuối chạy toàn tuyến, trong đó `--retry` thử đặt lại năm lần. Kiểm tra dòng `END` và mã thoát 0.
+
+## Xuất bản Windows x64
+
+Tạo thư mục bên dưới, rồi lấy `windows_release_x86_64.exe` từ gói export templates Godot 4.8 stable và đặt vào `build/templates/`.
+
+```powershell
+New-Item -ItemType Directory -Force build/templates, build/Windows
+New-Item -ItemType File -Force build/.gdignore
+```
+
+Khi tệp mẫu đã có, chạy `godot --headless --export-release "Windows Desktop"`. Đóng gói cả EXE và PCK trong `build/Windows/`.
 
 ## Thư mục
 
@@ -31,6 +79,8 @@ Preset Windows dùng tệp `build/templates/windows_release_x86_64.exe` của Go
 | `assets/audio/` | Âm thanh |
 | `shaders/` | Shader |
 | `ui/` | Giao diện và theme |
+| `tests/` | Kiểm thử chuyển động, đèn quét và toàn tuyến |
+| `tools/` | Tạo mô hình Blender, âm thanh và xem thử mô-đun |
 | `docs/` | [GDD](docs/GDD.md) và tài liệu dự án |
 
 ## Quy ước đặt tên
